@@ -26,5 +26,8 @@
   "engines": {
     "node": ">=24 <25",
     "npm": ">=11"
+  },
+  "optionalDependencies": {
+    "lightningcss-linux-x64-gnu": "1.32.0"
   }
 }
