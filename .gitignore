@@ -1,0 +1,28 @@
+# Dependencies
+**/node_modules
+
+# Next.js
+**/.next
+**/out
+**/dist
+coverage/
+
+# Environment files
+.env*
+!.env.example
+
+# Logs and local system files
+*.log
+.DS_Store
+*.swp
+.idea/
+.vscode/
+
+# TypeScript
+*.tsbuildinfo
+
+# Local certificates and secret material
+*.pem
+*.key
+*.p12
+*.pfx

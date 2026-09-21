@@ -1,0 +1,25 @@
+name: Feature request
+description: Propose a scoped ForkSuite product improvement.
+title: "feat: "
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Customer or operational problem
+      description: Describe the problem before proposing implementation details.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Desired outcome
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope and affected applications
+      description: Include sales, admin, backend, data, security and localization impact where relevant.
+    validations:
+      required: true

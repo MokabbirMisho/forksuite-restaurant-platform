@@ -1,0 +1,30 @@
+{
+  "name": "forksuite",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "sales-website",
+    "admin-website",
+    "backend"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n sales,admin,backend -c cyan,magenta,green \"npm run dev --workspace=sales-website\" \"npm run dev --workspace=admin-website\" \"npm run dev --workspace=backend\"",
+    "dev:sales": "npm run dev --workspace=sales-website",
+    "dev:admin": "npm run dev --workspace=admin-website",
+    "dev:backend": "npm run dev --workspace=backend",
+    "test": "npm test --workspace=backend",
+    "build": "npm run build --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present",
+    "check": "npm run test && npm run lint && npm run build",
+    "db:seed": "npm run db:seed --workspace=backend",
+    "admin:create-owner": "npm run admin:create-owner --workspace=backend"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1",
+    "js-yaml": "^4.3.2"
+  },
+  "engines": {
+    "node": ">=24 <25",
+    "npm": ">=11"
+  }
+}
