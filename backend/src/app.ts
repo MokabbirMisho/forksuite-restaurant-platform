@@ -52,6 +52,19 @@ import { adminGeneralSettingsSchema } from "./validation/admin-general-settings"
 import { adminUserIdSchema, adminUserStatusSchema } from "./validation/admin-users";
 import { checkoutOrderSchema } from "./validation/order";
 import { trackingRequestSchema } from "./validation/tracking";
+import { platformRestaurantCreateSchema, platformRestaurantListQuerySchema, platformRestaurantStatusSchema, platformRestaurantUpdateSchema } from "./validation/platform-restaurants";
+import { createPlatformRestaurant, listPlatformRestaurants, updatePlatformRestaurant, updatePlatformRestaurantStatus } from "./services/platform-restaurants";
+import { createRestaurantAdmin, listRestaurantAdmins, updateRestaurantAdminStatus } from "./services/platform-admin-users";
+import { getPlatformDashboard } from "./services/platform-dashboard";
+import { listPlatformSubscriptions } from "./services/platform-subscriptions";
+import { updatePlatformSubscriptionStatus } from "./services/platform-subscriptions";
+import { platformSubscriptionStatusSchema } from "./validation/platform-subscriptions";
+import { createPlatformPlan, listPlatformPlans, updatePlatformPlan } from "./services/platform-plans";
+import { platformPlanCreateSchema, platformPlanUpdateSchema } from "./validation/platform-plans";
+import { listPlatformActivity, recordPlatformActivity } from "./services/platform-activity";
+import { platformRestaurantAdminCreateSchema } from "./validation/platform-admin-users";
+import { createPlatformAdminLogin, deletePlatformAdminSession, getPlatformAdminBySessionToken } from "./services/platform-admin-auth";
+import { PLATFORM_ADMIN_SESSION_COOKIE, clearPlatformAdminSessionCookie, serializePlatformAdminSessionCookie } from "./security/platform-admin-session";
 
 async function requireAdmin(request: Request) {
   const token = readCookie(request.headers.cookie, ADMIN_SESSION_COOKIE);
@@ -60,6 +73,15 @@ async function requireAdmin(request: Request) {
   await connectToDatabase();
   const user = await getAdminBySessionToken(token);
   if (!user) throw new HttpError(401, "UNAUTHENTICATED", "Authentication required.");
+  return user;
+}
+
+async function requirePlatformAdmin(request: Request) {
+  const token = readCookie(request.headers.cookie, PLATFORM_ADMIN_SESSION_COOKIE);
+  if (!token) throw new HttpError(401, "UNAUTHENTICATED", "Platform authentication required.");
+  await connectToDatabase();
+  const user = await getPlatformAdminBySessionToken(token);
+  if (!user) throw new HttpError(401, "UNAUTHENTICATED", "Platform authentication required.");
   return user;
 }
 
@@ -126,6 +148,107 @@ export function createApp() {
     }
   });
 
+  app.post("/api/v1/platform/auth/login", adminLoginRateLimit, async (request, response, next) => {
+    try {
+      const parsed = adminLoginSchema.safeParse(request.body);
+      if (!parsed.success) throw new HttpError(422, "VALIDATION_ERROR", "The login request is invalid.");
+      await connectToDatabase();
+      const login = await createPlatformAdminLogin(parsed.data.email, parsed.data.password, parsed.data.remember);
+      if (!login) throw new HttpError(401, "INVALID_CREDENTIALS", "Email or password is incorrect.");
+      response.setHeader("Set-Cookie", serializePlatformAdminSessionCookie(login.token, login.maxAgeSeconds));
+      response.json({ user: login.user });
+    } catch (error) { next(error); }
+  });
+
+  app.get("/api/v1/platform/auth/me", async (request, response, next) => {
+    try { response.json({ user: await requirePlatformAdmin(request) }); } catch (error) { next(error); }
+  });
+
+  app.post("/api/v1/platform/auth/logout", async (request, response, next) => {
+    try {
+      const token = readCookie(request.headers.cookie, PLATFORM_ADMIN_SESSION_COOKIE);
+      if (token) { await connectToDatabase(); await deletePlatformAdminSession(token); }
+      response.setHeader("Set-Cookie", clearPlatformAdminSessionCookie());
+      response.status(204).end();
+    } catch (error) { next(error); }
+  });
+
+  app.get("/api/v1/platform/restaurants", async (request, response, next) => {
+    try {
+      await requirePlatformAdmin(request);
+      const parsed = platformRestaurantListQuerySchema.safeParse(request.query);
+      if (!parsed.success) throw new HttpError(422, "VALIDATION_ERROR", "The restaurant filter is invalid.");
+      response.json({ restaurants: await listPlatformRestaurants(parsed.data.status) });
+    } catch (error) { next(error); }
+  });
+
+  app.post("/api/v1/platform/restaurants", async (request, response, next) => {
+    try {
+      const actor = await requirePlatformAdmin(request);
+      const parsed = platformRestaurantCreateSchema.safeParse(request.body);
+      if (!parsed.success) throw new HttpError(422, "VALIDATION_ERROR", "The restaurant details are invalid.", parsed.error.flatten());
+      const restaurant = await createPlatformRestaurant(parsed.data);
+      if (restaurant) await recordPlatformActivity({ actorId: actor.id, action: "restaurant.created", resourceType: "restaurant", resourceId: restaurant.id, summary: `Created restaurant ${restaurant.name}` });
+      response.status(201).json({ restaurant });
+    } catch (error) { next(error); }
+  });
+
+  app.patch("/api/v1/platform/restaurants/:id", async (request, response, next) => {
+    try { await requirePlatformAdmin(request); const parsed = platformRestaurantUpdateSchema.safeParse(request.body); if (!parsed.success) throw new HttpError(422, "VALIDATION_ERROR", "The restaurant update is invalid.", parsed.error.flatten()); const restaurant = await updatePlatformRestaurant(request.params.id, parsed.data); if (!restaurant) throw new HttpError(404, "RESTAURANT_NOT_FOUND", "Restaurant not found."); response.json({ restaurant }); } catch (error) { next(error); }
+  });
+
+  app.patch("/api/v1/platform/restaurants/:id/status", async (request, response, next) => {
+    try { const actor = await requirePlatformAdmin(request); const parsed = platformRestaurantStatusSchema.safeParse(request.body); if (!parsed.success) throw new HttpError(422, "VALIDATION_ERROR", "The restaurant status is invalid.", parsed.error.flatten()); const restaurant = await updatePlatformRestaurantStatus(request.params.id, parsed.data.status); if (!restaurant) throw new HttpError(404, "RESTAURANT_NOT_FOUND", "Restaurant not found."); await recordPlatformActivity({ actorId: actor.id, action: "restaurant.status_changed", resourceType: "restaurant", resourceId: restaurant.id, summary: `Changed ${restaurant.name} status to ${restaurant.status}` }); response.json({ restaurant }); } catch (error) { next(error); }
+  });
+
+  app.post("/api/v1/platform/restaurant-admins", async (request, response, next) => {
+    try {
+      const actor = await requirePlatformAdmin(request);
+      const parsed = platformRestaurantAdminCreateSchema.safeParse(request.body);
+      if (!parsed.success) throw new HttpError(422, "VALIDATION_ERROR", "The restaurant admin details are invalid.", parsed.error.flatten());
+      const user = await createRestaurantAdmin(parsed.data);
+      if (!user) throw new HttpError(404, "RESTAURANT_NOT_FOUND", "Restaurant not found.");
+      await recordPlatformActivity({ actorId: actor.id, action: "restaurant_admin.created", resourceType: "admin_user", resourceId: user.id, summary: `Created restaurant admin ${user.email}` });
+      response.status(201).json({ user });
+    } catch (error) { next(error); }
+  });
+
+  app.get("/api/v1/platform/restaurant-admins", async (request, response, next) => {
+    try { await requirePlatformAdmin(request); response.json({ users: await listRestaurantAdmins(typeof request.query.restaurantId === "string" ? request.query.restaurantId : undefined) }); } catch (error) { next(error); }
+  });
+
+  app.patch("/api/v1/platform/restaurant-admins/:id/status", async (request, response, next) => {
+    try { const actor = await requirePlatformAdmin(request); const isActive = request.body?.isActive; if (typeof isActive !== "boolean") throw new HttpError(422, "VALIDATION_ERROR", "isActive must be a boolean."); const user = await updateRestaurantAdminStatus(request.params.id, isActive); if (!user) throw new HttpError(404, "ADMIN_USER_NOT_FOUND", "Administrator not found."); await recordPlatformActivity({ actorId: actor.id, action: "restaurant_admin.status_changed", resourceType: "admin_user", resourceId: user.id, summary: `${isActive ? "Activated" : "Deactivated"} restaurant admin ${user.email}` }); response.json({ user }); } catch (error) { next(error); }
+  });
+
+  app.get("/api/v1/platform/dashboard", async (request, response, next) => {
+    try { await requirePlatformAdmin(request); response.json(await getPlatformDashboard()); } catch (error) { next(error); }
+  });
+
+  app.get("/api/v1/platform/subscriptions", async (request, response, next) => {
+    try { await requirePlatformAdmin(request); response.json({ subscriptions: await listPlatformSubscriptions() }); } catch (error) { next(error); }
+  });
+
+  app.patch("/api/v1/platform/subscriptions/:id/status", async (request, response, next) => {
+    try { const actor = await requirePlatformAdmin(request); const parsed = platformSubscriptionStatusSchema.safeParse(request.body); if (!parsed.success) throw new HttpError(422, "VALIDATION_ERROR", "The subscription status is invalid.", parsed.error.flatten()); const subscription = await updatePlatformSubscriptionStatus(request.params.id, parsed.data.status); if (!subscription) throw new HttpError(404, "SUBSCRIPTION_NOT_FOUND", "Subscription not found."); await recordPlatformActivity({ actorId: actor.id, action: "subscription.status_changed", resourceType: "subscription", resourceId: subscription._id.toString(), summary: `Changed subscription status to ${subscription.status}` }); response.json({ subscription }); } catch (error) { next(error); }
+  });
+
+  app.get("/api/v1/platform/plans", async (request, response, next) => {
+    try { await requirePlatformAdmin(request); response.json({ plans: await listPlatformPlans() }); } catch (error) { next(error); }
+  });
+
+  app.post("/api/v1/platform/plans", async (request, response, next) => {
+    try { const actor = await requirePlatformAdmin(request); const parsed = platformPlanCreateSchema.safeParse(request.body); if (!parsed.success) throw new HttpError(422, "VALIDATION_ERROR", "The plan details are invalid.", parsed.error.flatten()); const plan = await createPlatformPlan(parsed.data); await recordPlatformActivity({ actorId: actor.id, action: "plan.created", resourceType: "plan", resourceId: plan._id.toString(), summary: `Created plan ${plan.name}` }); response.status(201).json({ plan }); } catch (error) { next(error); }
+  });
+
+  app.patch("/api/v1/platform/plans/:id", async (request, response, next) => {
+    try { const actor = await requirePlatformAdmin(request); const parsed = platformPlanUpdateSchema.safeParse(request.body); if (!parsed.success) throw new HttpError(422, "VALIDATION_ERROR", "The plan update is invalid.", parsed.error.flatten()); const plan = await updatePlatformPlan(request.params.id, parsed.data); if (!plan) throw new HttpError(404, "PLAN_NOT_FOUND", "Plan not found."); await recordPlatformActivity({ actorId: actor.id, action: "plan.updated", resourceType: "plan", resourceId: plan._id.toString(), summary: `Updated plan ${plan.name}` }); response.json({ plan }); } catch (error) { next(error); }
+  });
+
+  app.get("/api/v1/platform/activity", async (request, response, next) => {
+    try { await requirePlatformAdmin(request); response.json({ activity: await listPlatformActivity() }); } catch (error) { next(error); }
+  });
+
   app.get("/api/v1/admin/auth/me", async (request, response, next) => {
     try {
       const user = await requireAdmin(request);
@@ -137,12 +260,12 @@ export function createApp() {
 
   app.get("/api/v1/admin/orders", async (request, response, next) => {
     try {
-      await requireAdmin(request);
+      const user = await requireAdmin(request);
       const parsed = adminOrderListQuerySchema.safeParse(request.query);
       if (!parsed.success) {
         throw new HttpError(422, "VALIDATION_ERROR", "The order query is invalid.");
       }
-      response.json(await listAdminOrders(parsed.data));
+      response.json(await listAdminOrders({ ...parsed.data, restaurantId: user.restaurantId }));
     } catch (error) {
       next(error);
     }
@@ -150,8 +273,8 @@ export function createApp() {
 
   app.get("/api/v1/admin/dashboard", async (request, response, next) => {
     try {
-      await requireAdmin(request);
-      response.json(await getAdminDashboard());
+      const user = await requireAdmin(request);
+      response.json(await getAdminDashboard(new Date(), user.restaurantId));
     } catch (error) {
       next(error);
     }
@@ -159,8 +282,8 @@ export function createApp() {
 
   app.get("/api/v1/admin/menu", async (request, response, next) => {
     try {
-      await requireAdmin(request);
-      response.json(await getAdminMenu());
+      const user = await requireAdmin(request);
+      response.json(await getAdminMenu(user.restaurantId));
     } catch (error) {
       next(error);
     }
@@ -168,10 +291,10 @@ export function createApp() {
 
   app.post("/api/v1/admin/menu/categories", async (request, response, next) => {
     try {
-      await requireAdmin(request);
+      const user = await requireAdmin(request);
       const parsed = adminCategoryCreateSchema.safeParse(request.body);
       if (!parsed.success) throw new HttpError(422, "VALIDATION_ERROR", "The category is invalid.", parsed.error.flatten());
-      response.status(201).json(await createAdminCategory(parsed.data));
+      response.status(201).json(await createAdminCategory(parsed.data, user.restaurantId));
     } catch (error) {
       next(error);
     }
@@ -191,10 +314,10 @@ export function createApp() {
 
   app.post("/api/v1/admin/menu/products", async (request, response, next) => {
     try {
-      await requireAdmin(request);
+      const user = await requireAdmin(request);
       const parsed = adminProductCreateSchema.safeParse(request.body);
       if (!parsed.success) throw new HttpError(422, "VALIDATION_ERROR", "The menu item is invalid.", parsed.error.flatten());
-      response.status(201).json(await createAdminProduct(parsed.data));
+      response.status(201).json(await createAdminProduct(parsed.data, user.restaurantId));
     } catch (error) {
       next(error);
     }
@@ -226,19 +349,19 @@ export function createApp() {
 
   app.get("/api/v1/admin/customers", async (request, response, next) => {
     try {
-      await requireAdmin(request);
+      const user = await requireAdmin(request);
       const parsed = adminCustomerListQuerySchema.safeParse(request.query);
       if (!parsed.success) throw new HttpError(422, "VALIDATION_ERROR", "The customer query is invalid.");
-      response.json(await listAdminCustomers(parsed.data));
+      response.json(await listAdminCustomers({ ...parsed.data, restaurantId: user.restaurantId }));
     } catch (error) { next(error); }
   });
 
   app.get("/api/v1/admin/customers/:customerRef", async (request, response, next) => {
     try {
-      await requireAdmin(request);
+      const user = await requireAdmin(request);
       const parsed = adminCustomerReferenceSchema.safeParse({ customerRef: request.params.customerRef });
       if (!parsed.success) throw new HttpError(422, "VALIDATION_ERROR", "The customer reference is invalid.");
-      response.json(await getAdminCustomerDetails(parsed.data.customerRef));
+      response.json(await getAdminCustomerDetails(parsed.data.customerRef, user.restaurantId));
     } catch (error) { next(error); }
   });
 
@@ -512,7 +635,7 @@ export function createApp() {
 
   app.patch("/api/v1/admin/orders/:orderNumber/status", async (request, response, next) => {
     try {
-      await requireAdmin(request);
+      const user = await requireAdmin(request);
       const parsed = adminOrderStatusSchema.safeParse({
         orderNumber: request.params.orderNumber,
         status: request.body?.status,
@@ -520,7 +643,7 @@ export function createApp() {
       if (!parsed.success) {
         throw new HttpError(422, "VALIDATION_ERROR", "The status update is invalid.");
       }
-      response.json(await updateAdminOrderStatus(parsed.data.orderNumber, parsed.data.status));
+      response.json(await updateAdminOrderStatus(parsed.data.orderNumber, parsed.data.status, user.restaurantId));
     } catch (error) {
       next(error);
     }
@@ -540,10 +663,11 @@ export function createApp() {
     }
   });
 
-  app.get("/api/v1/menu", async (_request, response, next) => {
+  app.get("/api/v1/menu", async (request, response, next) => {
     try {
       await connectToDatabase();
-      response.json(await getPublicMenu());
+      const slug = typeof request.query.restaurant === "string" ? request.query.restaurant : undefined;
+      response.json(await getPublicMenu(slug));
     } catch (error) {
       next(error);
     }

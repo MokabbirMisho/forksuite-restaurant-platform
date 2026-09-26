@@ -13,6 +13,7 @@ export type PublicAdminUser = {
   email: string;
   displayName: string;
   role: "owner";
+  restaurantId: string | null;
 };
 
 function toPublicAdminUser(user: {
@@ -20,12 +21,14 @@ function toPublicAdminUser(user: {
   email: string;
   displayName: string;
   role: "owner";
+  restaurantId?: { toString(): string } | null;
 }): PublicAdminUser {
   return {
     id: user._id.toString(),
     email: user.email,
     displayName: user.displayName,
     role: user.role,
+    restaurantId: user.restaurantId?.toString() ?? null,
   };
 }
 

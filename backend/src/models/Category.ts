@@ -10,6 +10,7 @@ const localizedTextSchema = new Schema(
 
 const categorySchema = new Schema(
   {
+    restaurantId: { type: Schema.Types.ObjectId, ref: "Restaurant", index: true },
     name: { type: localizedTextSchema, required: true },
     description: { type: localizedTextSchema },
     slug: {

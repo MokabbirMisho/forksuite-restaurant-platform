@@ -18,7 +18,7 @@ function safeSearch(value: string) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-export async function listAdminCustomers(input: { q?: string; limit: number }) {
+export async function listAdminCustomers(input: { q?: string; limit: number; restaurantId?: string | null }) {
   const match = input.q ? {
     $or: [
       { "customer.fullName": new RegExp(safeSearch(input.q), "i") },
@@ -26,6 +26,7 @@ export async function listAdminCustomers(input: { q?: string; limit: number }) {
       { "customer.phone": new RegExp(safeSearch(input.q), "i") },
     ],
   } : {};
+  if (input.restaurantId) Object.assign(match, { restaurantId: input.restaurantId });
 
   const baseGroup = {
     _id: "$customer.email",
@@ -85,12 +86,12 @@ export async function listAdminCustomers(input: { q?: string; limit: number }) {
   };
 }
 
-export async function getAdminCustomerDetails(customerRef: string) {
-  const reference = await OrderModel.findById(customerRef).select({ customer: 1 }).lean();
+export async function getAdminCustomerDetails(customerRef: string, restaurantId?: string | null) {
+  const reference = await OrderModel.findOne({ _id: customerRef, ...(restaurantId ? { restaurantId } : {}) }).select({ customer: 1 }).lean();
   const email = reference?.customer?.email;
   if (!email) throw new HttpError(404, "CUSTOMER_NOT_FOUND", "Customer not found.");
 
-  const orders = await OrderModel.find({ "customer.email": email })
+  const orders = await OrderModel.find({ "customer.email": email, ...(restaurantId ? { restaurantId } : {}) })
     .sort({ createdAt: -1 })
     .limit(50)
     .select({ orderNumber: 1, status: 1, customer: 1, fulfilment: 1, items: 1, pricing: 1, payment: 1, createdAt: 1 })

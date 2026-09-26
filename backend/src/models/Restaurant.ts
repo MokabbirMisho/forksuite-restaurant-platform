@@ -21,6 +21,11 @@ const openingHoursSchema = new Schema(
 const restaurantSchema = new Schema(
   {
     name: { type: String, required: true, trim: true, maxlength: 120 },
+    lifecycle: {
+      status: { type: String, enum: ["onboarding", "active", "suspended", "archived"], default: "onboarding", index: true },
+      onboardingStep: { type: Number, min: 0, max: 7, default: 0 },
+      onboardingCompletedAt: { type: Date },
+    },
     slug: {
       type: String,
       required: true,

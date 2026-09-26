@@ -20,6 +20,7 @@ const productOptionSchema = new Schema(
 
 const productSchema = new Schema(
   {
+    restaurantId: { type: Schema.Types.ObjectId, ref: "Restaurant", index: true },
     categoryId: {
       type: Schema.Types.ObjectId,
       ref: "Category",

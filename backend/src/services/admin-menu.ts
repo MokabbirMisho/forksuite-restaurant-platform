@@ -85,15 +85,16 @@ async function ensureUniqueSlug(model: typeof CategoryModel | typeof ProductMode
   if (existing) throw new HttpError(409, "SLUG_EXISTS", "This URL slug is already in use.");
 }
 
-async function ensureCategory(categoryId: string) {
-  const exists = await CategoryModel.exists({ _id: categoryId });
+async function ensureCategory(categoryId: string, restaurantId?: string | null) {
+  const exists = await CategoryModel.exists({ _id: categoryId, ...(restaurantId ? { restaurantId } : {}) });
   if (!exists) throw new HttpError(422, "CATEGORY_NOT_FOUND", "The selected category does not exist.");
 }
 
-export async function getAdminMenu() {
+export async function getAdminMenu(restaurantId?: string | null) {
+  const filter = restaurantId ? { restaurantId } : {};
   const [categories, products] = await Promise.all([
-    CategoryModel.find({}).sort({ displayOrder: 1, createdAt: 1 }).lean(),
-    ProductModel.find({}).sort({ displayOrder: 1, createdAt: 1 }).lean(),
+    CategoryModel.find(filter).sort({ displayOrder: 1, createdAt: 1 }).lean(),
+    ProductModel.find(filter).sort({ displayOrder: 1, createdAt: 1 }).lean(),
   ]);
   return {
     categories: categories.map((category) => categoryDto(category as never)),
@@ -101,9 +102,9 @@ export async function getAdminMenu() {
   };
 }
 
-export async function createAdminCategory(input: CategoryCreate) {
+export async function createAdminCategory(input: CategoryCreate, restaurantId?: string | null) {
   await ensureUniqueSlug(CategoryModel, input.slug);
-  const category = await CategoryModel.create(input);
+  const category = await CategoryModel.create({ ...input, ...(restaurantId ? { restaurantId } : {}) });
   return { category: categoryDto(category) };
 }
 
@@ -116,9 +117,9 @@ export async function updateAdminCategory(id: string, input: CategoryUpdate) {
   return { category: categoryDto(category) };
 }
 
-export async function createAdminProduct(input: ProductCreate) {
-  await Promise.all([ensureUniqueSlug(ProductModel, input.slug), ensureCategory(input.categoryId)]);
-  const product = await ProductModel.create(input);
+export async function createAdminProduct(input: ProductCreate, restaurantId?: string | null) {
+  await Promise.all([ensureUniqueSlug(ProductModel, input.slug), ensureCategory(input.categoryId, restaurantId)]);
+  const product = await ProductModel.create({ ...input, ...(restaurantId ? { restaurantId } : {}) });
   return { product: productDto(product) };
 }
 

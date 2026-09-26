@@ -26,6 +26,7 @@ type ProductRecord = {
   extras: ProductOption[];
 };
 type RestaurantRecord = {
+  _id: Types.ObjectId;
   ordering: {
     onlineOrderingEnabled: boolean;
     delivery: {
@@ -54,7 +55,7 @@ function isDuplicateKeyError(error: unknown): error is { code: number } {
 }
 
 export async function createOrder(input: CheckoutOrderInput) {
-  const restaurant = (await RestaurantModel.findOne({})
+  const restaurant = (await RestaurantModel.findOne({ slug: process.env.DEFAULT_RESTAURANT_SLUG ?? "ember-and-oak" })
     .select({ ordering: 1 })
     .lean()
     .exec()) as unknown as RestaurantRecord | null;
@@ -84,6 +85,7 @@ export async function createOrder(input: CheckoutOrderInput) {
     slug: { $in: productSlugs },
     isActive: true,
     isAvailable: true,
+    restaurantId: restaurant._id,
   })
     .select({ _id: 1, slug: 1, name: 1, basePriceCents: 1, sizes: 1, extras: 1 })
     .lean()
@@ -174,6 +176,7 @@ export async function createOrder(input: CheckoutOrderInput) {
 
     try {
       await OrderModel.create({
+        restaurantId: restaurant._id,
         orderNumber,
         trackingTokenHash,
         locale: input.locale,

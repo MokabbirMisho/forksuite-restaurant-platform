@@ -73,9 +73,10 @@ function toAdminOrder(order: AdminOrderRecord) {
   };
 }
 
-export async function listCurrentAdminOrders(limit = 5) {
+export async function listCurrentAdminOrders(limit = 5, restaurantId?: string | null) {
   const orders = (await OrderModel.find({
     status: { $in: ["accepted", "preparing", "ready_for_pickup", "out_for_delivery"] },
+    ...(restaurantId ? { restaurantId } : {}),
   })
     .sort({ createdAt: -1 })
     .limit(limit)
@@ -83,8 +84,9 @@ export async function listCurrentAdminOrders(limit = 5) {
   return orders.map(toAdminOrder);
 }
 
-export async function listAdminOrders(input: { status?: OrderStatus; q?: string; limit: number }) {
+export async function listAdminOrders(input: { status?: OrderStatus; q?: string; limit: number; restaurantId?: string | null }) {
   const filter: Record<string, unknown> = {};
+  if (input.restaurantId) filter.restaurantId = input.restaurantId;
   if (input.status) filter.status = input.status;
   if (input.q) {
     const safeQuery = input.q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -105,8 +107,8 @@ export async function listAdminOrders(input: { status?: OrderStatus; q?: string;
   return { orders: orders.map(toAdminOrder) };
 }
 
-export async function updateAdminOrderStatus(orderNumber: string, nextStatus: EditableOrderStatus) {
-  const order = (await OrderModel.findOne({ orderNumber }).lean()) as unknown as AdminOrderRecord | null;
+export async function updateAdminOrderStatus(orderNumber: string, nextStatus: EditableOrderStatus, restaurantId?: string | null) {
+  const order = (await OrderModel.findOne({ orderNumber, ...(restaurantId ? { restaurantId } : {}) }).lean()) as unknown as AdminOrderRecord | null;
   if (!order) throw new HttpError(404, "ORDER_NOT_FOUND", "Order not found.");
 
   if (order.status === nextStatus) return { order: toAdminOrder(order) };
@@ -120,7 +122,7 @@ export async function updateAdminOrderStatus(orderNumber: string, nextStatus: Ed
 
   const now = new Date();
   const updated = (await OrderModel.findOneAndUpdate(
-    { orderNumber, status: order.status },
+    { orderNumber, status: order.status, ...(restaurantId ? { restaurantId } : {}) },
     {
       $set: { status: nextStatus },
       $push: { statusHistory: { status: nextStatus, at: now, note: "Updated by restaurant owner" } },

@@ -74,7 +74,7 @@ const emptyPeriod: PeriodAggregate = {
   customerEmails: [],
 };
 
-export async function getAdminDashboard(now = new Date()) {
+export async function getAdminDashboard(now = new Date(), restaurantId?: string | null) {
   const timeZone = process.env.RESTAURANT_TIME_ZONE ?? "Europe/Berlin";
   const todayKey = localDateKey(now, timeZone);
   const monthKey = todayKey.slice(0, 7);
@@ -97,7 +97,7 @@ export async function getAdminDashboard(now = new Date()) {
       },
       { $sort: { _id: 1 } },
     ]),
-    listCurrentAdminOrders(5),
+    listCurrentAdminOrders(5, restaurantId),
   ]);
 
   const today = todayRows[0] ?? emptyPeriod;

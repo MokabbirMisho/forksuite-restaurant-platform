@@ -1,0 +1,5 @@
+"use client";
+import { useEffect, useState } from "react";
+import "./activity.css";
+type Activity={_id:string;action:string;resourceType:string;resourceId:string;summary:string;createdAt:string;actorId?:{displayName:string}};
+export default function ActivityPage(){const [items,setItems]=useState<Activity[]>([]);useEffect(()=>{void fetch("/api/v1/platform/activity",{credentials:"include"}).then(response=>response.json()).then(data=>setItems(data.activity??[]))},[]);return <main className="activity-page"><header><div><p>Control Center / Activity log</p><h1>Activity log</h1><span>Recent platform actions and administrative changes.</span></div></header><section className="activity-panel">{items.length===0?<div className="empty">No activity recorded yet.</div>:items.map(item=><article key={item._id}><div className="activity-icon">✓</div><div><strong>{item.summary}</strong><small>{item.actorId?.displayName??"Platform administrator"} · {new Date(item.createdAt).toLocaleString()}</small></div><b>{item.action}</b></article>)}</section></main>}

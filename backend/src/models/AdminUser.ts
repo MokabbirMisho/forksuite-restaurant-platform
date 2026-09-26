@@ -2,6 +2,7 @@ import mongoose, { InferSchemaType, Schema } from "mongoose";
 
 const adminUserSchema = new Schema(
   {
+    restaurantId: { type: Schema.Types.ObjectId, ref: "Restaurant", index: true },
     email: {
       type: String,
       required: true,

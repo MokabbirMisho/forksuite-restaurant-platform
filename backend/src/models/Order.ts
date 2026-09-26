@@ -49,6 +49,7 @@ const statusHistorySchema = new Schema(
 
 const orderSchema = new Schema(
   {
+    restaurantId: { type: Schema.Types.ObjectId, ref: "Restaurant", index: true },
     orderNumber: { type: String, required: true, unique: true, index: true },
     trackingTokenHash: {
       type: String,
