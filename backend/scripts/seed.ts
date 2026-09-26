@@ -28,6 +28,15 @@ const dietaryLabelByBadge: Record<string, "vegetarian" | "vegan"> = {
   Vegan: "vegan",
 };
 
+function demoImageForProduct(id: string, tone: string) {
+  const colors = tone === "olive" ? ["#56734b", "#d9c27a"] : tone === "ink" ? ["#28333a", "#e39a48"] : tone === "sand" ? ["#d9a45a", "#7b4930"] : ["#b95b35", "#f4d06f"];
+  const bowl = id.includes("bowl");
+  const svg = bowl
+    ? `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500"><rect width="800" height="500" fill="${colors[0]}"/><ellipse cx="400" cy="280" rx="190" ry="120" fill="${colors[1]}"/><path d="M210 280h380c-20 120-360 120-380 0z" fill="#f3e3ad"/><circle cx="330" cy="250" r="26" fill="#6b9b54"/><circle cx="430" cy="300" r="26" fill="#d06a43"/><circle cx="510" cy="240" r="24" fill="#81a94f"/></svg>`
+    : `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500"><rect width="800" height="500" fill="${colors[0]}"/><ellipse cx="400" cy="350" rx="235" ry="42" fill="#32140f" opacity=".3"/><path d="M180 270h440l-18 78H198z" fill="#4a1f16"/><path d="M190 240h420v40H190z" fill="${colors[1]}"/><path d="M170 200c12-76 76-108 230-108s218 32 230 108z" fill="#e8a14d"/></svg>`;
+  return `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`;
+}
+
 async function seed() {
   if (!process.env.MONGODB_URI) {
     throw new Error(
@@ -129,6 +138,7 @@ async function seed() {
           basePriceCents: product.priceCents,
           badges: product.badges,
           visualTone: product.tone,
+          imageUrl: demoImageForProduct(product.id, product.tone),
           dietaryLabels,
           displayOrder,
           isActive: true,

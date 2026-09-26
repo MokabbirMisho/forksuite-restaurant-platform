@@ -1,11 +1,15 @@
 import { HomepageSlideModel } from "../models/HomepageSlide";
 import { SliderSettingsModel } from "../models/SliderSettings";
+import { RestaurantModel } from "../models/Restaurant";
 
-export async function getPublicSlider() {
+export async function getPublicSlider(slug = process.env.DEFAULT_RESTAURANT_SLUG ?? "ember-and-oak") {
   const now = new Date();
+  const restaurant = await RestaurantModel.findOne({ slug }).select({ _id: 1 }).lean();
+  if (!restaurant) return { isEnabled: false, slides: [] };
   const [settings, slides] = await Promise.all([
-    SliderSettingsModel.findOne({ singletonKey: "primary" }).lean(),
+    SliderSettingsModel.findOne({ singletonKey: "primary", restaurantId: restaurant._id }).lean(),
     HomepageSlideModel.find({
+      restaurantId: restaurant._id,
       status: "published",
       isActive: true,
       $and: [

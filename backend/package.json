@@ -12,6 +12,7 @@
     "admin:create-owner": "tsx scripts/create-owner.ts"
     ,"platform:create-admin": "tsx scripts/create-platform-admin.ts"
     ,"db:migrate-tenant": "tsx scripts/migrate-tenant-data.ts"
+    ,"db:seed-burger-pizza": "tsx scripts/create-burger-pizza-demo.ts"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

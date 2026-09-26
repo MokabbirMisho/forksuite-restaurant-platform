@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { withTenant } from "./tenant";
 
 const orderResponseSchema = z.object({
   orderNumber: z.string(),
@@ -45,7 +46,7 @@ export type SubmitOrderInput = {
 export async function submitOrder(input: SubmitOrderInput): Promise<OrderResult> {
   const backendUrl =
     process.env.NEXT_PUBLIC_BACKEND_API_URL ?? "http://127.0.0.1:4000";
-  const response = await fetch(`${backendUrl}/api/v1/orders`, {
+  const response = await fetch(await withTenant(`${backendUrl}/api/v1/orders`), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input),

@@ -39,7 +39,8 @@ const revisionSchema = new Schema({
 }, { _id: true });
 
 const galleryContentSchema = new Schema({
-  singletonKey: { type: String, required: true, unique: true, default: "primary", select: false },
+  restaurantId: { type: Schema.Types.ObjectId, ref: "Restaurant", index: true },
+  singletonKey: { type: String, required: true, default: "primary", select: false },
   draft: { type: galleryPayloadSchema, required: true },
   published: { type: galleryPayloadSchema, required: true },
   hasUnpublishedChanges: { type: Boolean, default: false },

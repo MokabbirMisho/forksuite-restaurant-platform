@@ -19,8 +19,8 @@ function localized(value: { de: string; en: string }) {
   return { de: value.de, en: value.en || value.de };
 }
 
-export async function getOrderSectionOperations() {
-  const restaurant = await RestaurantModel.findOne({}).select({ ordering: 1 }).lean();
+export async function getOrderSectionOperations(slug = process.env.DEFAULT_RESTAURANT_SLUG ?? "ember-and-oak") {
+  const restaurant = await RestaurantModel.findOne({ slug }).select({ ordering: 1 }).lean();
   return {
     delivery: {
       enabled: restaurant?.ordering?.delivery?.enabled ?? true,
@@ -32,10 +32,11 @@ export async function getOrderSectionOperations() {
   };
 }
 
-export async function getPublicOrderSection() {
+export async function getPublicOrderSection(slug = process.env.DEFAULT_RESTAURANT_SLUG ?? "ember-and-oak") {
+  const restaurant = await RestaurantModel.findOne({ slug }).select({ _id: 1 }).lean();
   const [content, operations] = await Promise.all([
-    OrderSectionContentModel.findOne({ singletonKey: "primary" }).select({ published: 1 }).lean(),
-    getOrderSectionOperations(),
+    OrderSectionContentModel.findOne({ singletonKey: "primary", restaurantId: restaurant?._id }).select({ published: 1 }).lean(),
+    getOrderSectionOperations(slug),
   ]);
   const published = content?.published ?? defaultOrderSectionPayload;
   return {

@@ -47,7 +47,7 @@ export default async function StorefrontLayout({
     <CartProvider dictionary={dictionary} locale={localeParam} restaurantSettings={restaurantSettings}>
       <div className="min-h-screen bg-ivory text-ink" style={{ "--color-ember": restaurantSettings.theme.primaryColor, "--color-olive": restaurantSettings.theme.accentColor, "--color-ink": restaurantSettings.theme.inkColor, "--color-ivory": restaurantSettings.theme.backgroundColor } as React.CSSProperties}>
         <StorefrontHeader dictionary={dictionary} headerSettings={headerSettings} locale={localeParam} tickerMessages={tickerMessages} />
-        {children}
+        <div className="storefront-route-transition">{children}</div>
         <footer className="border-t border-ink/10 bg-ink text-ivory">
           <div className="mx-auto grid max-w-7xl gap-10 px-5 py-14 sm:px-8 md:grid-cols-3">
             <div>

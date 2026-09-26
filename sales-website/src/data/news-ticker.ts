@@ -1,6 +1,7 @@
 import "server-only";
 
 import { z } from "zod";
+import { withTenant } from "./tenant";
 
 const newsTickerResponseSchema = z.object({
   messages: z.array(z.object({
@@ -17,7 +18,7 @@ export type PublicNewsTickerMessage = z.infer<typeof newsTickerResponseSchema>["
 export async function getNewsTickerData(): Promise<PublicNewsTickerMessage[]> {
   const backendUrl = process.env.BACKEND_API_URL ?? "http://127.0.0.1:4000";
   try {
-    const response = await fetch(`${backendUrl}/api/v1/content/news-ticker`, { cache: "no-store" });
+    const response = await fetch(await withTenant(`${backendUrl}/api/v1/content/news-ticker`), { cache: "no-store" });
     if (!response.ok) return [];
     return newsTickerResponseSchema.parse(await response.json()).messages;
   } catch {

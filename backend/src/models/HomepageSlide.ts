@@ -18,6 +18,7 @@ const contentEditorSchema = new Schema(
 
 const homepageSlideSchema = new Schema(
   {
+    restaurantId: { type: Schema.Types.ObjectId, ref: "Restaurant", index: true },
     seedKey: { type: String, trim: true, unique: true, sparse: true, select: false },
     title: { type: localizedTextSchema, required: true },
     subtitle: { type: localizedTextSchema, required: true },

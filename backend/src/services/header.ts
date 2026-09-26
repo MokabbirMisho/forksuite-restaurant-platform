@@ -63,11 +63,11 @@ function publicDto(settings: HeaderSource, phone: string) {
   };
 }
 
-export async function getPublicHeaderSettings() {
+export async function getPublicHeaderSettings(slug = process.env.DEFAULT_RESTAURANT_SLUG ?? "ember-and-oak") {
   const [settings, restaurant] = await Promise.all([
-    HeaderSettingsModel.findOne({ singletonKey: "primary" }).lean(),
-    RestaurantModel.findOne({}).select({ name: 1, logoUrl: 1, enabledLocales: 1, "contact.phone": 1 }).lean(),
+    HeaderSettingsModel.findOne({ singletonKey: "primary", restaurantId: (await RestaurantModel.findOne({ slug }).select({ _id: 1 }).lean())?._id }).lean(),
+    RestaurantModel.findOne({ slug }).select({ name: 1, logoUrl: 1, enabledLocales: 1, "contact.phone": 1, "contact.city": 1 }).lean(),
   ]);
   const source = (settings ?? defaultHeaderSettings) as HeaderSource;
-  return publicDto({ ...source, displayName: restaurant?.name ?? source.displayName, logoUrl: restaurant?.logoUrl ?? source.logoUrl, languageSwitcherVisible: source.languageSwitcherVisible && (restaurant?.enabledLocales?.length ?? 2) > 1 }, restaurant?.contact?.phone ?? "");
+  return publicDto({ ...source, displayName: restaurant?.name ?? source.displayName, logoUrl: restaurant?.logoUrl ?? source.logoUrl, locationLabel: restaurant?.contact?.city || source.locationLabel, languageSwitcherVisible: source.languageSwitcherVisible && (restaurant?.enabledLocales?.length ?? 2) > 1 }, restaurant?.contact?.phone ?? "");
 }

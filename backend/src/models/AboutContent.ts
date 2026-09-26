@@ -59,7 +59,8 @@ const revisionSchema = new Schema(
 
 const aboutContentSchema = new Schema(
   {
-    singletonKey: { type: String, required: true, unique: true, default: "primary", select: false },
+    restaurantId: { type: Schema.Types.ObjectId, ref: "Restaurant", index: true },
+    singletonKey: { type: String, required: true, default: "primary", select: false },
     draft: { type: aboutPayloadSchema, required: true },
     published: { type: aboutPayloadSchema, required: true },
     hasUnpublishedChanges: { type: Boolean, default: false },

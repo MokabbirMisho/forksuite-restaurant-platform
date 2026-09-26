@@ -10,7 +10,8 @@ const contentEditorSchema = new Schema(
 
 const sliderSettingsSchema = new Schema(
   {
-    singletonKey: { type: String, required: true, unique: true, default: "primary", select: false },
+    restaurantId: { type: Schema.Types.ObjectId, ref: "Restaurant", index: true },
+    singletonKey: { type: String, required: true, default: "primary", select: false },
     isEnabled: { type: Boolean, default: true },
     updatedBy: { type: contentEditorSchema, required: true },
   },

@@ -32,7 +32,8 @@ const contentEditorSchema = new Schema(
 
 const headerSettingsSchema = new Schema(
   {
-    singletonKey: { type: String, required: true, unique: true, default: "primary", select: false },
+    restaurantId: { type: Schema.Types.ObjectId, ref: "Restaurant", index: true },
+    singletonKey: { type: String, required: true, default: "primary", select: false },
     displayName: { type: String, required: true, trim: true, maxlength: 120 },
     logoUrl: { type: String, trim: true, maxlength: 1000, default: "" },
     locationLabel: { type: String, trim: true, maxlength: 80, default: "Berlin" },

@@ -35,8 +35,8 @@ export async function updateAdminGeneralSettings(input: GeneralInput, user: Publ
   await restaurant.save(); return { settings: dto(restaurant) };
 }
 
-export async function getPublicGeneralSettings() {
-  const restaurant = await RestaurantModel.findOne({}).lean();
+export async function getPublicGeneralSettings(slug = process.env.DEFAULT_RESTAURANT_SLUG ?? "ember-and-oak") {
+  const restaurant = await RestaurantModel.findOne({ slug }).lean();
   if (!restaurant) throw new HttpError(404, "RESTAURANT_NOT_FOUND", "Restaurant settings are not configured.");
   const ordering = restaurant.ordering!;
   return {

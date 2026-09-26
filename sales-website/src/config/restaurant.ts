@@ -11,6 +11,7 @@ export type MenuProduct = {
   priceCents: number;
   badges: LocalizedText[];
   tone: "ember" | "olive" | "sand" | "ink";
+  imageUrl: string;
   available: boolean;
   sizes: MenuProductOption[];
   extras: MenuProductOption[];

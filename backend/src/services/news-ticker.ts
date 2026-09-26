@@ -1,8 +1,11 @@
 import { NewsTickerMessageModel } from "../models/NewsTickerMessage";
+import { RestaurantModel } from "../models/Restaurant";
 
-export async function getPublicNewsTicker() {
+export async function getPublicNewsTicker(slug = process.env.DEFAULT_RESTAURANT_SLUG ?? "ember-and-oak") {
   const now = new Date();
+  const restaurant = await RestaurantModel.findOne({ slug }).select({ _id: 1 }).lean();
   const messages = await NewsTickerMessageModel.find({
+    restaurantId: restaurant?._id,
     status: "published",
     isActive: true,
     $and: [

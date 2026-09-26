@@ -1,4 +1,5 @@
 import { TestimonialsContentModel } from "../models/TestimonialsContent";
+import { RestaurantModel } from "../models/Restaurant";
 
 export const defaultTestimonialsPayload = {
   eyebrow: { de: "Stimmen unserer Gäste", en: "Guest stories" },
@@ -17,8 +18,9 @@ export const defaultTestimonialsPayload = {
 
 function localized(value: { de: string; en: string }) { return { de: value.de, en: value.en || value.de }; }
 
-export async function getPublicTestimonialsContent() {
-  const content = await TestimonialsContentModel.findOne({ singletonKey: "primary" }).select({ published: 1 }).lean();
+export async function getPublicTestimonialsContent(slug = process.env.DEFAULT_RESTAURANT_SLUG ?? "ember-and-oak") {
+  const restaurant = await RestaurantModel.findOne({ slug }).select({ _id: 1 }).lean();
+  const content = restaurant ? await TestimonialsContentModel.findOne({ singletonKey: "primary", restaurantId: restaurant._id }).select({ published: 1 }).lean() : null;
   const published = content?.published ?? defaultTestimonialsPayload;
   return {
     eyebrow: localized(published.eyebrow), heading: localized(published.heading), description: localized(published.description),

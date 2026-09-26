@@ -1,6 +1,7 @@
 import "server-only";
 
 import { z } from "zod";
+import { withTenant } from "./tenant";
 
 const localizedTextSchema = z.object({ de: z.string(), en: z.string() });
 const galleryResponseSchema = z.object({
@@ -32,7 +33,7 @@ const fallback: PublicGalleryContent = {
 export async function getGalleryData(): Promise<PublicGalleryContent> {
   const backendUrl = process.env.BACKEND_API_URL ?? "http://127.0.0.1:4000";
   try {
-    const response = await fetch(`${backendUrl}/api/v1/content/gallery`, { cache: "no-store" });
+    const response = await fetch(await withTenant(`${backendUrl}/api/v1/content/gallery`), { cache: "no-store" });
     if (!response.ok) return fallback;
     return galleryResponseSchema.parse(await response.json());
   } catch {

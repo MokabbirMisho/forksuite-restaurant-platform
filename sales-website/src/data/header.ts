@@ -1,6 +1,7 @@
 import "server-only";
 
 import { z } from "zod";
+import { withTenant } from "./tenant";
 
 const localizedLabelSchema = z.object({ de: z.string(), en: z.string() });
 const headerResponseSchema = z.object({
@@ -39,7 +40,7 @@ const fallback: PublicHeaderSettings = {
 export async function getHeaderData(): Promise<PublicHeaderSettings> {
   const backendUrl = process.env.BACKEND_API_URL ?? "http://127.0.0.1:4000";
   try {
-    const response = await fetch(`${backendUrl}/api/v1/content/header`, { cache: "no-store" });
+    const response = await fetch(await withTenant(`${backendUrl}/api/v1/content/header`), { cache: "no-store" });
     if (!response.ok) return fallback;
     return headerResponseSchema.parse(await response.json());
   } catch {

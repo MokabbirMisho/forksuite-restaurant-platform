@@ -54,8 +54,8 @@ function isDuplicateKeyError(error: unknown): error is { code: number } {
   return typeof error === "object" && error !== null && "code" in error && error.code === 11000;
 }
 
-export async function createOrder(input: CheckoutOrderInput) {
-  const restaurant = (await RestaurantModel.findOne({ slug: process.env.DEFAULT_RESTAURANT_SLUG ?? "ember-and-oak" })
+export async function createOrder(input: CheckoutOrderInput, slug = process.env.DEFAULT_RESTAURANT_SLUG ?? "ember-and-oak") {
+  const restaurant = (await RestaurantModel.findOne({ slug })
     .select({ ordering: 1 })
     .lean()
     .exec()) as unknown as RestaurantRecord | null;

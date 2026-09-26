@@ -36,7 +36,8 @@ const revisionSchema = new Schema({
 }, { _id: true });
 
 const testimonialsContentSchema = new Schema({
-  singletonKey: { type: String, required: true, unique: true, default: "primary", select: false },
+  restaurantId: { type: Schema.Types.ObjectId, ref: "Restaurant", index: true },
+  singletonKey: { type: String, required: true, default: "primary", select: false },
   draft: { type: testimonialsPayloadSchema, required: true },
   published: { type: testimonialsPayloadSchema, required: true },
   hasUnpublishedChanges: { type: Boolean, default: false },

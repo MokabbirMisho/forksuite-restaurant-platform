@@ -926,4 +926,15 @@ a {
     scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
   }
+
+  .storefront-route-transition { animation: none; }
+}
+
+@keyframes storefront-route-enter {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.storefront-route-transition {
+  animation: storefront-route-enter 220ms ease-out both;
 }

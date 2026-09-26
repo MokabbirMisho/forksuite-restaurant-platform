@@ -18,6 +18,7 @@ const contentEditorSchema = new Schema(
 
 const newsTickerMessageSchema = new Schema(
   {
+    restaurantId: { type: Schema.Types.ObjectId, ref: "Restaurant", index: true },
     seedKey: { type: String, trim: true, unique: true, sparse: true, select: false },
     message: { type: localizedTextSchema, required: true },
     linkUrl: { type: String, trim: true, maxlength: 1000, default: "" },

@@ -1,5 +1,6 @@
 import "server-only";
 import { z } from "zod";
+import { withTenant } from "./tenant";
 
 const localized = z.object({ de: z.string(), en: z.string() });
 const responseSchema = z.object({
@@ -13,5 +14,5 @@ const fallback: PublicTestimonialsContent = { eyebrow: { de: "Stimmen unserer GÃ
 
 export async function getTestimonialsData(): Promise<PublicTestimonialsContent> {
   const backendUrl = process.env.BACKEND_API_URL ?? "http://127.0.0.1:4000";
-  try { const response = await fetch(`${backendUrl}/api/v1/content/testimonials`, { cache: "no-store" }); if (!response.ok) return fallback; return responseSchema.parse(await response.json()); } catch { return fallback; }
+  try { const response = await fetch(await withTenant(`${backendUrl}/api/v1/content/testimonials`), { cache: "no-store" }); if (!response.ok) return fallback; return responseSchema.parse(await response.json()); } catch { return fallback; }
 }

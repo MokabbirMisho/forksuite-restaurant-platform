@@ -673,58 +673,58 @@ export function createApp() {
     }
   });
 
-  app.get("/api/v1/content/news-ticker", async (_request, response, next) => {
+  app.get("/api/v1/content/news-ticker", async (request, response, next) => {
     try {
       await connectToDatabase();
-      response.json(await getPublicNewsTicker());
+      response.json(await getPublicNewsTicker(typeof request.query.restaurant === "string" ? request.query.restaurant : undefined));
     } catch (error) { next(error); }
   });
 
-  app.get("/api/v1/content/header", async (_request, response, next) => {
+  app.get("/api/v1/content/header", async (request, response, next) => {
     try {
       await connectToDatabase();
-      response.json(await getPublicHeaderSettings());
+      response.json(await getPublicHeaderSettings(typeof request.query.restaurant === "string" ? request.query.restaurant : undefined));
     } catch (error) { next(error); }
   });
 
-  app.get("/api/v1/content/slider", async (_request, response, next) => {
+  app.get("/api/v1/content/slider", async (request, response, next) => {
     try {
       await connectToDatabase();
-      response.json(await getPublicSlider());
+      response.json(await getPublicSlider(typeof request.query.restaurant === "string" ? request.query.restaurant : undefined));
     } catch (error) { next(error); }
   });
 
-  app.get("/api/v1/content/about", async (_request, response, next) => {
+  app.get("/api/v1/content/about", async (request, response, next) => {
     try {
       await connectToDatabase();
-      response.json(await getPublicAboutContent());
+      response.json(await getPublicAboutContent(typeof request.query.restaurant === "string" ? request.query.restaurant : undefined));
     } catch (error) { next(error); }
   });
 
-  app.get("/api/v1/content/order-section", async (_request, response, next) => {
+  app.get("/api/v1/content/order-section", async (request, response, next) => {
     try {
       await connectToDatabase();
-      response.json(await getPublicOrderSection());
+      response.json(await getPublicOrderSection(typeof request.query.restaurant === "string" ? request.query.restaurant : undefined));
     } catch (error) { next(error); }
   });
 
-  app.get("/api/v1/content/gallery", async (_request, response, next) => {
+  app.get("/api/v1/content/gallery", async (request, response, next) => {
     try {
       await connectToDatabase();
-      response.json(await getPublicGalleryContent());
+      response.json(await getPublicGalleryContent(typeof request.query.restaurant === "string" ? request.query.restaurant : undefined));
     } catch (error) { next(error); }
   });
 
-  app.get("/api/v1/content/testimonials", async (_request, response, next) => {
-    try { await connectToDatabase(); response.json(await getPublicTestimonialsContent()); } catch (error) { next(error); }
+  app.get("/api/v1/content/testimonials", async (request, response, next) => {
+    try { await connectToDatabase(); response.json(await getPublicTestimonialsContent(typeof request.query.restaurant === "string" ? request.query.restaurant : undefined)); } catch (error) { next(error); }
   });
 
-  app.get("/api/v1/contact", async (_request, response, next) => {
-    try { await connectToDatabase(); response.json(await getPublicContactSettings()); } catch (error) { next(error); }
+  app.get("/api/v1/contact", async (request, response, next) => {
+    try { await connectToDatabase(); response.json(await getPublicContactSettings(typeof request.query.restaurant === "string" ? request.query.restaurant : undefined)); } catch (error) { next(error); }
   });
 
-  app.get("/api/v1/restaurant-settings", async (_request, response, next) => {
-    try { await connectToDatabase(); response.json(await getPublicGeneralSettings()); } catch (error) { next(error); }
+  app.get("/api/v1/restaurant-settings", async (request, response, next) => {
+    try { await connectToDatabase(); response.json(await getPublicGeneralSettings(typeof request.query.restaurant === "string" ? request.query.restaurant : undefined)); } catch (error) { next(error); }
   });
 
   app.post("/api/v1/orders", orderRateLimit, async (request, response, next) => {
@@ -740,7 +740,8 @@ export function createApp() {
       }
 
       await connectToDatabase();
-      response.status(201).json(await createOrder(parsed.data));
+      const slug = typeof request.query.restaurant === "string" ? request.query.restaurant : undefined;
+      response.status(201).json(await createOrder(parsed.data, slug));
     } catch (error) {
       next(error);
     }

@@ -25,9 +25,11 @@ export function StorefrontHeader({
   const [menuOpen, setMenuOpen] = useState(false);
   const [tickerIndex, setTickerIndex] = useState(0);
   const { itemCount, openCart } = useCart();
-  const germanHref = pathname.replace(/^\/(de|en)/, "/de");
-  const englishHref = pathname.replace(/^\/(de|en)/, "/en");
-  const base = "/" + locale;
+  const tenantMatch = pathname.match(/^\/([a-z0-9-]+)\/(?:de|en)(?=\/|$)/i);
+  const tenantPrefix = tenantMatch ? `/${tenantMatch[1]}` : "";
+  const germanHref = tenantPrefix ? `${tenantPrefix}/de` : pathname.replace(/^\/(de|en)/, "/de");
+  const englishHref = tenantPrefix ? `${tenantPrefix}/en` : pathname.replace(/^\/(de|en)/, "/en");
+  const base = `${tenantPrefix}/${locale}`;
 
   useEffect(() => {
     if (tickerMessages.length < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -42,7 +44,7 @@ export function StorefrontHeader({
   const navigation = headerSettings.navigationItems.map((item) => ({
     ...item,
     label: item.label[locale] || item.label.de,
-    href: localizeHeaderLink(item.url, locale),
+    href: localizeHeaderLink(item.url, locale, tenantPrefix),
     external: /^https?:\/\//i.test(item.url),
   }));
 
@@ -71,14 +73,14 @@ export function StorefrontHeader({
             {headerSettings.phoneShortcut.isVisible ? <a aria-label={`Call ${headerSettings.phoneShortcut.phone}`} className="hidden h-10 w-10 place-items-center rounded-full border border-ink/15 text-sm md:grid" href={`tel:${headerSettings.phoneShortcut.phone.replace(/\s+/g, "")}`}>☎</a> : null}
             {headerSettings.languageSwitcherVisible ? <div className="hidden rounded-full border border-ink/15 p-1 text-xs font-bold uppercase sm:flex" aria-label="Language">
               <Link
-                className={"rounded-full px-2.5 py-1.5 " + (locale === "de" ? "bg-ink text-ivory" : "text-ink/50")}
+                className={"rounded-full px-2.5 py-1.5 transition-colors " + (locale === "de" ? "bg-ink !text-white" : "bg-transparent text-ink/60 hover:text-ink")}
                 href={germanHref || "/de"}
                 aria-label="Deutsch"
               >
                 DE
               </Link>
               <Link
-                className={"rounded-full px-2.5 py-1.5 " + (locale === "en" ? "bg-ink text-ivory" : "text-ink/50")}
+                className={"rounded-full px-2.5 py-1.5 transition-colors " + (locale === "en" ? "bg-ink !text-white" : "bg-transparent text-ink/60 hover:text-ink")}
                 href={englishHref || "/en"}
                 aria-label="English"
               >
@@ -132,14 +134,14 @@ export function StorefrontHeader({
               </Link> : null}
               {headerSettings.languageSwitcherVisible ? <div className="mt-2 grid grid-cols-2 gap-2 border-t border-ink/10 pt-4">
                 <Link
-                  className={"rounded-xl px-4 py-3 text-center text-sm font-bold " + (locale === "de" ? "bg-ink text-ivory" : "bg-white")}
+                  className={"rounded-xl px-4 py-3 text-center text-sm font-bold " + (locale === "de" ? "bg-ink !text-white" : "bg-transparent text-ink")}
                   href={germanHref || "/de"}
                   onClick={() => setMenuOpen(false)}
                 >
                   Deutsch
                 </Link>
                 <Link
-                  className={"rounded-xl px-4 py-3 text-center text-sm font-bold " + (locale === "en" ? "bg-ink text-ivory" : "bg-white")}
+                  className={"rounded-xl px-4 py-3 text-center text-sm font-bold " + (locale === "en" ? "bg-ink !text-white" : "bg-transparent text-ink")}
                   href={englishHref || "/en"}
                   onClick={() => setMenuOpen(false)}
                 >
@@ -154,11 +156,11 @@ export function StorefrontHeader({
   );
 }
 
-function localizeHeaderLink(url: string, locale: Locale) {
+function localizeHeaderLink(url: string, locale: Locale, tenantPrefix = "") {
   if (/^https?:\/\//i.test(url) || url.startsWith(`/${locale}`) || /^\/(de|en)(\/|#|$)/.test(url)) return url;
-  if (url === "/") return `/${locale}`;
-  if (url.startsWith("#")) return `/${locale}${url}`;
-  return `/${locale}${url}`;
+  if (url === "/") return `${tenantPrefix}/${locale}`;
+  if (url.startsWith("#")) return `${tenantPrefix}/${locale}${url}`;
+  return `${tenantPrefix}/${locale}${url}`;
 }
 
 function NewsTicker({

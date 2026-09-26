@@ -1,4 +1,5 @@
 import { AboutContentModel } from "../models/AboutContent";
+import { RestaurantModel } from "../models/Restaurant";
 
 export const defaultAboutPayload = {
   eyebrow: { de: "Unsere Geschichte", en: "Our story" },
@@ -22,8 +23,9 @@ export const defaultAboutPayload = {
   isVisible: true,
 } as const;
 
-export async function getPublicAboutContent() {
-  const content = await AboutContentModel.findOne({ singletonKey: "primary" }).select({ published: 1 }).lean();
+export async function getPublicAboutContent(slug = process.env.DEFAULT_RESTAURANT_SLUG ?? "ember-and-oak") {
+  const restaurant = await RestaurantModel.findOne({ slug }).select({ _id: 1 }).lean();
+  const content = restaurant ? await AboutContentModel.findOne({ singletonKey: "primary", restaurantId: restaurant._id }).select({ published: 1 }).lean() : null;
   const published = content?.published ?? defaultAboutPayload;
   return {
     ...published,

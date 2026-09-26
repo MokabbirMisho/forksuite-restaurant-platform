@@ -102,7 +102,7 @@ export default async function RestaurantHome({
               href={menuHref}
               key={product.id}
             >
-              <div className={"relative min-h-44 p-6 " + toneClasses[product.tone]}>
+              <div className={"relative min-h-44 overflow-hidden p-6 " + toneClasses[product.tone]}>
                 <span className="absolute -right-12 -top-16 h-44 w-44 rounded-full border-[30px] border-white/10" />
                 <span className="absolute bottom-5 right-6 text-7xl font-black opacity-15">
                   {product.name[localeParam].charAt(0)}

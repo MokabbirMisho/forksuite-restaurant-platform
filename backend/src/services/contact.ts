@@ -44,8 +44,8 @@ export async function updateAdminContactSettings(input: ContactInput, user: Publ
   return { settings: dto(restaurant) };
 }
 
-export async function getPublicContactSettings() {
-  const restaurant = await RestaurantModel.findOne({}).lean();
+export async function getPublicContactSettings(slug = process.env.DEFAULT_RESTAURANT_SLUG ?? "ember-and-oak") {
+  const restaurant = await RestaurantModel.findOne({ slug }).lean();
   if (!restaurant) throw new HttpError(404, "RESTAURANT_NOT_FOUND", "Restaurant settings are not configured.");
   const coordinates = restaurant.location?.coordinates ?? [];
   const content = restaurant.contactSection ?? defaultContactContent;
