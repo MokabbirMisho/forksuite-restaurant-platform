@@ -1,15 +1,21 @@
 import { RestaurantModel } from "../models/Restaurant";
 import { SubscriptionModel } from "../models/Subscription";
+import { AdminUserModel } from "../models/AdminUser";
 
 export async function listPlatformRestaurants(status?: "onboarding" | "active" | "suspended" | "archived") {
   const restaurants = await RestaurantModel.find(status ? { "lifecycle.status": status } : {}).sort({ createdAt: -1 }).lean();
   const subscriptions = await SubscriptionModel.find({ restaurantId: { $in: restaurants.map((restaurant) => restaurant._id) } }).lean();
+  const admins = await AdminUserModel.find({ restaurantId: { $in: restaurants.map((restaurant) => restaurant._id) }, isPrimaryOwner: true }).select({ restaurantId: 1, email: 1, displayName: 1, isActive: 1 }).lean();
   const subscriptionByRestaurant = new Map(subscriptions.map((subscription) => [subscription.restaurantId.toString(), subscription]));
+  const adminByRestaurant = new Map(admins.map((admin) => [admin.restaurantId?.toString(), admin]));
   return restaurants.map((restaurant) => ({
     id: restaurant._id.toString(), name: restaurant.name, slug: restaurant.slug,
     city: restaurant.contact?.city ?? "", status: restaurant.lifecycle?.status ?? "onboarding",
+    address: { street: restaurant.contact?.street ?? "", postalCode: restaurant.contact?.postalCode ?? "", city: restaurant.contact?.city ?? "", countryCode: restaurant.contact?.countryCode ?? "DE" },
+    email: restaurant.contact?.email ?? "", phone: restaurant.contact?.phone ?? "", registeredAt: restaurant.createdAt.toISOString(),
+    admin: adminByRestaurant.get(restaurant._id.toString()) ? { email: adminByRestaurant.get(restaurant._id.toString())?.email ?? "", displayName: adminByRestaurant.get(restaurant._id.toString())?.displayName ?? "", isActive: adminByRestaurant.get(restaurant._id.toString())?.isActive ?? false } : null,
     onboardingStep: restaurant.lifecycle?.onboardingStep ?? 0,
-    subscription: subscriptionByRestaurant.get(restaurant._id.toString()) ?? null,
+    subscription: subscriptionByRestaurant.get(restaurant._id.toString()) ? { planKey: subscriptionByRestaurant.get(restaurant._id.toString())?.planKey ?? "", status: subscriptionByRestaurant.get(restaurant._id.toString())?.status ?? "", startedAt: subscriptionByRestaurant.get(restaurant._id.toString())?.startedAt?.toISOString() ?? null, trialEndsAt: subscriptionByRestaurant.get(restaurant._id.toString())?.trialEndsAt?.toISOString() ?? null, renewsAt: subscriptionByRestaurant.get(restaurant._id.toString())?.renewsAt?.toISOString() ?? null, monthlyPriceCents: subscriptionByRestaurant.get(restaurant._id.toString())?.monthlyPriceCents ?? 0 } : null,
   }));
 }
 
